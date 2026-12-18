@@ -1,0 +1,288 @@
+---
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import {
+  formatDateCN,
+  getPostSlug,
+  getReadingStats,
+  type BlogPost,
+} from '../utils/posts';
+import { withBase } from '../utils/url';
+
+interface Props {
+  post: BlogPost;
+  headings: MarkdownHeading[];
+  prevPost?: BlogPost;
+  nextPost?: BlogPost;
+}
+
+const { post, headings, prevPost, nextPost } = Astro.props;
+const stats = getReadingStats(post.body);
+const showToc = post.data.toc !== false && headings.some((h) => h.depth >= 2 && h.depth <= 3);
+const hasUpdated =
+  post.data.updated &&
+  formatDateCN(post.data.updated) !== formatDateCN(post.data.date);
+---
+
+<BaseLayout title={post.data.title} description={post.data.description}>
+  <div
+    class:list={[
+      'mx-auto',
+      showToc
+        ? 'grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,740px)_240px] lg:justify-between xl:gap-20'
+        : 'max-w-[740px]',
+    ]}
+  >
+    <article class="min-w-0 max-w-[740px]">
+      <!-- Back Link -->
+      <div class="mb-9">
+        <a
+          href={withBase('/posts/')}
+          class="inline-flex items-center gap-1.5 text-[0.86rem] text-[var(--text-muted)] transition-colors hover:text-[var(--accent)]"
+        >
+          <span aria-hidden="true">←</span>
+          <span>返回文章列表</span>
+        </a>
+      </div>
+
+      <!-- Article Header -->
+      <header class="mb-12 border-b border-[var(--border-subtle)] pb-9">
+        {
+          post.data.categories.length > 0 && (
+            <div class="mb-4 flex flex-wrap gap-2">
+              {post.data.categories.map((cat) => (
+                <a
+                  href={withBase(`/taxonomy/?category=${encodeURIComponent(cat)}`)}
+                  class="rounded-full bg-[var(--accent-soft)] px-3 py-0.5 text-[0.8rem] font-medium text-[var(--accent)] transition-opacity hover:opacity-85"
+                >
+                  {cat}
+                </a>
+              ))}
+            </div>
+          )
+        }
+
+        <h1 class="font-editorial text-[1.85rem] font-semibold leading-[1.45] tracking-[0.015em] text-[var(--text-primary)] sm:text-[2.2rem]">
+          {post.data.title}
+        </h1>
+
+        <div class="mt-5 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-[0.85rem] text-[var(--text-muted)]">
+          <time datetime={post.data.date.toISOString()}>
+            发布于 {formatDateCN(post.data.date)}
+          </time>
+          {
+            hasUpdated && post.data.updated && (
+              <>
+                <span aria-hidden="true">·</span>
+                <time datetime={post.data.updated.toISOString()}>
+                  更新于 {formatDateCN(post.data.updated)}
+                </time>
+              </>
+            )
+          }
+          <span aria-hidden="true">·</span>
+          <span>约 {stats.words.toLocaleString('zh-CN')} 字</span>
+          <span aria-hidden="true">·</span>
+          <span>预计阅读 {stats.minutes} 分钟</span>
+        </div>
+      </header>
+
+      <!-- Mobile Collapsible TOC -->
+      {showToc && <TableOfContents headings={headings} variant="mobile" />}
+
+      <!-- Markdown Body -->
+      <div class="prose-editorial" data-article-body>
+        <slot />
+      </div>
+
+      <!-- Tags Footer -->
+      {
+        post.data.tags.length > 0 && (
+          <div class="mt-12 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-6">
+            <span class="mr-1 text-[0.82rem] text-[var(--text-muted)]">标签</span>
+            {post.data.tags.map((tag) => (
+              <a
+                href={withBase(`/taxonomy/?tag=${encodeURIComponent(tag)}`)}
+                class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[0.8rem] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              >
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )
+      }
+
+      <!-- Prev / Next Navigation -->
+      {
+        (prevPost || nextPost) && (
+          <nav
+            aria-label="上下篇文章导航"
+            class="mt-10 grid grid-cols-1 gap-4 border-t border-[var(--border-subtle)] pt-7 sm:grid-cols-2"
+          >
+            <div>
+              {prevPost && (
+                <a
+                  href={withBase(`/posts/${getPostSlug(prevPost)}/`)}
+                  class="group block rounded-xl border border-[var(--border-subtle)] p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]"
+                >
+                  <span class="text-[0.76rem] text-[var(--text-muted)]">← 上一篇</span>
+                  <p class="mt-1 line-clamp-2 text-[0.92rem] font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)]">
+                    {prevPost.data.title}
+                  </p>
+                </a>
+              )}
+            </div>
+            <div>
+              {nextPost && (
+                <a
+                  href={withBase(`/posts/${getPostSlug(nextPost)}/`)}
+                  class="group block rounded-xl border border-[var(--border-subtle)] p-4 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] sm:text-right"
+                >
+                  <span class="text-[0.76rem] text-[var(--text-muted)]">下一篇 →</span>
+                  <p class="mt-1 line-clamp-2 text-[0.92rem] font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)]">
+                    {nextPost.data.title}
+                  </p>
+                </a>
+              )}
+            </div>
+          </nav>
+        )
+      }
+    </article>
+
+    <!-- Desktop Sticky TOC -->
+    {showToc && <TableOfContents headings={headings} variant="desktop" />}
+  </div>
+
+  <!-- Image Lightbox Modal -->
+  <div id="image-lightbox" class="lightbox-backdrop" data-open="false" aria-hidden="true">
+    <img id="lightbox-img" src="" alt="" />
+    <p id="lightbox-caption" class="lightbox-caption"></p>
+  </div>
+
+  <!-- Reading Enhancements: Code Copy + Table Wrapper + Lightbox + TOC Scroll Spy -->
+  <script is:inline>
+    (() => {
+      const article = document.querySelector('[data-article-body]');
+      if (!article) return;
+
+      // 1. Wrap code blocks with language badge & one-click copy button
+      article.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
+
+        const lang = pre.getAttribute('data-language') || 'text';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'code-block-header';
+
+        const langSpan = document.createElement('span');
+        langSpan.className = 'code-block-lang';
+        langSpan.textContent = lang === 'plaintext' ? 'text' : lang;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'code-copy-btn';
+        copyBtn.innerHTML = '<span>复制</span>';
+
+        copyBtn.addEventListener('click', async () => {
+          const codeText = pre.querySelector('code')?.innerText ?? pre.innerText;
+          try {
+            await navigator.clipboard.writeText(codeText);
+            copyBtn.dataset.copied = 'true';
+            copyBtn.innerHTML = '<span>已复制</span>';
+            setTimeout(() => {
+              copyBtn.dataset.copied = 'false';
+              copyBtn.innerHTML = '<span>复制</span>';
+            }, 1800);
+          } catch {
+            copyBtn.innerHTML = '<span>复制失败</span>';
+          }
+        });
+
+        header.appendChild(langSpan);
+        header.appendChild(copyBtn);
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(header);
+        wrapper.appendChild(pre);
+      });
+
+      // 2. Wrap wide markdown tables for smooth horizontal scrolling
+      article.querySelectorAll('table').forEach((table) => {
+        if (table.parentElement?.classList.contains('table-wrapper')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'table-wrapper';
+        table.parentNode?.insertBefore(wrap, table);
+        wrap.appendChild(table);
+      });
+
+      // 3. Click-to-zoom Image Lightbox
+      const lightbox = document.getElementById('image-lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxCaption = document.getElementById('lightbox-caption');
+
+      const closeLightbox = () => {
+        if (!lightbox) return;
+        lightbox.dataset.open = 'false';
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      };
+
+      if (lightbox && lightboxImg && lightboxCaption) {
+        article.querySelectorAll('img').forEach((img) => {
+          img.addEventListener('click', () => {
+            lightboxImg.src = img.currentSrc || img.src;
+            lightboxImg.alt = img.alt || '';
+            lightboxCaption.textContent = img.alt || '';
+            lightboxCaption.style.display = img.alt ? 'block' : 'none';
+            lightbox.dataset.open = 'true';
+            lightbox.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+          });
+        });
+
+        lightbox.addEventListener('click', closeLightbox);
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && lightbox.dataset.open === 'true') {
+            closeLightbox();
+          }
+        });
+      }
+
+      // 4. Desktop TOC Scroll-Spy Highlighting
+      const tocLinks = Array.from(document.querySelectorAll('[data-toc-link]'));
+      if (tocLinks.length > 0) {
+        const headingEls = tocLinks
+          .map((link) => document.getElementById(link.getAttribute('data-toc-link') || ''))
+          .filter(Boolean);
+
+        const setActive = (slug) => {
+          tocLinks.forEach((link) => {
+            const isActive = link.getAttribute('data-toc-link') === slug;
+            link.style.color = isActive ? 'var(--accent)' : '';
+            link.style.borderLeftColor = isActive ? 'var(--accent)' : 'transparent';
+            link.style.fontWeight = isActive ? '500' : '';
+          });
+        };
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            const visible = entries
+              .filter((entry) => entry.isIntersecting)
+              .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+            if (visible.length > 0) {
+              setActive(visible[0].target.id);
+            }
+          },
+          { rootMargin: '-88px 0px -70% 0px', threshold: 0 }
+        );
+
+        headingEls.forEach((el) => observer.observe(el));
+        if (headingEls[0]) setActive(headingEls[0].id);
+      }
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../config/site';
+---
+
+<BaseLayout title="关于" description="关于 SplashZ 与这座个人博客。">
+  <div class="mx-auto max-w-[740px]">
+    <header class="border-b border-[var(--border-subtle)] pb-8">
+      <h1 class="font-editorial text-[2.1rem] font-semibold tracking-tight text-[var(--text-primary)]">
+        关于 {SITE_CONFIG.brand}
+      </h1>
+      <p class="mt-2.5 text-[0.95rem] text-[var(--text-secondary)]">
+        保持好奇，认真记录每一次动手实践与排坑过程。
+      </p>
+    </header>
+
+    <div class="prose-editorial mt-9">
+      <p>
+        你好，我是 <strong>SplashZ</strong>。这里是我的个人技术博客，用来沉淀日常在服务器运维、开发工具链、系统折腾与工程实践中的真实经验。
+      </p>
+
+      <h2>为什么写这个博客？</h2>
+      <p>
+        很多时候，配置一台新服务器、解决一个棘手报错或梳理一套工作流，网上能查到的资料往往零散且过时。把亲手走通的步骤、踩过的坑和关键截图整理成结构清晰的长文，既是对自己的备份，也希望能帮到遇到同样问题的朋友。
+      </p>
+
+      <h2>关于本站</h2>
+      <ul>
+        <li><strong>构建方式</strong>：基于 Astro 与 Tailwind CSS 量身定制，纯静态输出，阅读轻量极速。</li>
+        <li><strong>视觉理念</strong>：采用低眩光暖纸浅色与暖炭深色双主题，克制装饰，专注长文阅读舒适度。</li>
+        <li><strong>托管部署</strong>：源码托管于 GitHub，通过 GitHub Actions 自动构建并发布至 GitHub Pages。</li>
+      </ul>
+
+      <h2>找到我</h2>
+      <ul>
+        <li>
+          GitHub：
+          <a href={SITE_CONFIG.githubUrl} target="_blank" rel="noopener noreferrer">
+            github.com/SplashZ
+          </a>
+        </li>
+        <li>
+          博客仓库：
+          <a href={SITE_CONFIG.repoUrl} target="_blank" rel="noopener noreferrer">
+            SplashZ/splashz-blog
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</BaseLayout>

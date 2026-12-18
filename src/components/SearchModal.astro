@@ -1,0 +1,175 @@
+---
+import { withBase } from '../utils/url';
+
+const searchIndexUrl = withBase('/search-index.json');
+---
+
+<div
+  id="search-modal"
+  data-search-index-url={searchIndexUrl}
+  aria-hidden="true"
+  class="fixed inset-0 z-50 hidden items-start justify-center bg-[var(--bg-overlay)] px-4 pt-[12vh] backdrop-blur-xs"
+>
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-label="站内文章搜索"
+    class="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-page)] shadow-2xl"
+  >
+    <div class="flex items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5">
+      <svg
+        class="h-4 w-4 shrink-0 text-[var(--text-muted)]"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input
+        id="search-input"
+        type="search"
+        autocomplete="off"
+        placeholder="搜索文章标题、摘要、分类或标签..."
+        class="w-full bg-transparent text-[0.95rem] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+      />
+      <kbd
+        class="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-code text-[0.7rem] text-[var(--text-muted)]"
+      >
+        ESC
+      </kbd>
+    </div>
+
+    <div id="search-results" class="max-h-[55vh] overflow-y-auto p-2">
+      <p class="px-3 py-8 text-center text-[0.86rem] text-[var(--text-muted)]">
+        输入关键词即可实时查找文章
+      </p>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    const modal = document.getElementById('search-modal');
+    const input = document.getElementById('search-input');
+    const resultsEl = document.getElementById('search-results');
+    if (!modal || !input || !resultsEl) return;
+
+    const indexUrl = modal.getAttribute('data-search-index-url');
+    let cache = null;
+
+    const escapeHtml = (str) =>
+      String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const loadIndex = async () => {
+      if (cache) return cache;
+      try {
+        const res = await fetch(indexUrl);
+        cache = await res.json();
+      } catch {
+        cache = [];
+      }
+      return cache;
+    };
+
+    const renderResults = (items, query) => {
+      if (!items.length) {
+        resultsEl.innerHTML = `<p class="px-3 py-8 text-center text-[0.86rem] text-[var(--text-muted)]">${
+          query ? `没有找到与「${escapeHtml(query)}」相关的文章` : '暂无可检索文章'
+        }</p>`;
+        return;
+      }
+
+      resultsEl.innerHTML = items
+        .slice(0, 12)
+        .map(
+          (item) => `
+          <a
+            href="${escapeHtml(item.url)}"
+            class="block rounded-xl px-3.5 py-3 transition-colors hover:bg-[var(--bg-surface)]"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-medium text-[0.95rem] text-[var(--text-primary)]">${escapeHtml(item.title)}</span>
+              <span class="shrink-0 font-code text-[0.75rem] text-[var(--text-muted)]">${escapeHtml(item.date)}</span>
+            </div>
+            ${
+              item.description
+                ? `<p class="mt-1 line-clamp-1 text-[0.83rem] text-[var(--text-secondary)]">${escapeHtml(item.description)}</p>`
+                : ''
+            }
+          </a>
+        `
+        )
+        .join('');
+    };
+
+    const openModal = async () => {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      const data = await loadIndex();
+      renderResults(data, '');
+      requestAnimationFrame(() => input.focus());
+    };
+
+    const closeModal = () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      input.value = '';
+    };
+
+    document.querySelectorAll('[data-search-open]').forEach((btn) => {
+      btn.addEventListener('click', openModal);
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    input.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await loadIndex();
+      if (!q) {
+        renderResults(data, '');
+        return;
+      }
+      const matched = data.filter((item) => {
+        const haystack = [
+          item.title,
+          item.description,
+          ...(item.categories || []),
+          ...(item.tags || []),
+        ]
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(q);
+      });
+      renderResults(matched, q);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (modal.classList.contains('hidden')) {
+          openModal();
+        } else {
+          closeModal();
+        }
+      } else if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+  })();
+</script>

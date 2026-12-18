@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, getPostSlug, getPublishedPosts, groupPostsByYear } from '../../utils/posts';
+import { withBase } from '../../utils/url';
+
+const posts = await getPublishedPosts();
+const grouped = groupPostsByYear(posts);
+---
+
+<BaseLayout title="文章" description="SplashZ 的全部技术文章与归档。">
+  <div class="mx-auto max-w-[740px]">
+    <header class="border-b border-[var(--border-subtle)] pb-8">
+      <h1 class="font-editorial text-[2.1rem] font-semibold tracking-tight text-[var(--text-primary)]">
+        文章归档
+      </h1>
+      <p class="mt-2.5 text-[0.95rem] text-[var(--text-secondary)]">
+        共收录 {posts.length} 篇文章，按发布时间倒序排列。
+      </p>
+    </header>
+
+    <div class="mt-10 space-y-12">
+      {
+        grouped.map(({ year, posts: yearPosts }) => (
+          <section aria-labelledby={`year-${year}`}>
+            <div class="mb-4 flex items-baseline gap-3">
+              <h2
+                id={`year-${year}`}
+                class="font-editorial text-[1.4rem] font-semibold text-[var(--text-primary)]"
+              >
+                {year}
+              </h2>
+              <span class="text-[0.82rem] text-[var(--text-muted)]">{yearPosts.length} 篇</span>
+            </div>
+
+            <ul class="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+              {yearPosts.map((post) => {
+                const slug = getPostSlug(post);
+                const category = post.data.categories[0];
+                return (
+                  <li class="group py-5">
+                    <a
+                      href={withBase(`/posts/${slug}/`)}
+                      class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8"
+                    >
+                      <span class="text-[1.04rem] font-medium leading-[1.6] tracking-[0.015em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)]">
+                        {post.data.title}
+                      </span>
+                      <span class="flex shrink-0 items-center gap-2.5 font-code text-[0.8rem] text-[var(--text-muted)]">
+                        {category && (
+                          <span class="font-sans text-[0.78rem] text-[var(--text-muted)]">
+                            {category}
+                          </span>
+                        )}
+                        <time datetime={post.data.date.toISOString()}>
+                          {formatDate(post.data.date)}
+                        </time>
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>

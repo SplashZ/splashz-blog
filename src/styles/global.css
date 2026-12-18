@@ -1,0 +1,457 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   SplashZ Blog — Anthropic-Inspired Warm Editorial Design System
+   Light & Dark themes share the exact same low-glare warm organic palette.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Surface palette — warm alabaster parchment */
+  --bg-page: #faf9f5;
+  --bg-surface: #f2f0e8;
+  --bg-surface-hover: #eae7dc;
+  --bg-code: #f4f2ea;
+  --bg-code-header: #ebe8de;
+  --bg-overlay: rgba(24, 23, 21, 0.72);
+
+  /* Ink palette — soft warm charcoal, zero pure-black harshness */
+  --text-primary: #1f1e1b;
+  --text-secondary: #58554d;
+  --text-muted: #848076;
+
+  /* Hairlines & borders */
+  --border-subtle: #e6e2d8;
+  --border-strong: #d4cfc2;
+
+  /* Signature accent — Anthropic terracotta clay */
+  --accent: #c96442;
+  --accent-hover: #b15232;
+  --accent-soft: rgba(201, 100, 66, 0.1);
+
+  /* Typography — Balanced Latin & CJK editorial stacks (never degrades to Windows SimSun) */
+  --font-serif: 'Newsreader', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --font-sans: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* Surface palette — warm deep charcoal, zero pure-black glare */
+  --bg-page: #161614;
+  --bg-surface: #1f1e1b;
+  --bg-surface-hover: #292824;
+  --bg-code: #1b1a17;
+  --bg-code-header: #24231f;
+  --bg-overlay: rgba(10, 10, 9, 0.84);
+
+  /* Ink palette — warm off-white paper tone */
+  --text-primary: #ece9e0;
+  --text-secondary: #b4b0a5;
+  --text-muted: #858176;
+
+  /* Hairlines & borders */
+  --border-subtle: #2b2a25;
+  --border-strong: #3d3b34;
+
+  /* Signature accent — luminous terracotta */
+  --accent: #df7e5b;
+  --accent-hover: #eb9373;
+  --accent-soft: rgba(223, 126, 91, 0.14);
+}
+
+/* Base defaults */
+html {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+  font-feature-settings: "kern" 1, "liga" 1;
+  text-autospace: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  min-height: 100dvh;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-code {
+  font-family: var(--font-mono);
+}
+
+/* ==========================================================================
+   Editorial Prose Typography — Tuned for Long-Form Chinese + Technical Reading
+   ========================================================================== */
+
+.prose-editorial {
+  color: var(--text-primary);
+  font-size: 1.03125rem; /* 16.5px */
+  line-height: 1.98;
+  letter-spacing: 0.025em;
+  word-break: break-word;
+}
+
+.prose-editorial > *:first-child {
+  margin-top: 0;
+}
+
+.prose-editorial p {
+  margin-top: 0;
+  margin-bottom: 1.65rem;
+}
+
+.prose-editorial h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.48;
+  letter-spacing: 0.015em;
+  color: var(--text-primary);
+  margin-top: 3.6rem;
+  margin-bottom: 1.45rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--border-subtle);
+  scroll-margin-top: 6rem;
+}
+
+.prose-editorial h3 {
+  font-family: var(--font-sans);
+  font-size: 1.18rem;
+  font-weight: 600;
+  line-height: 1.55;
+  letter-spacing: 0.015em;
+  color: var(--text-primary);
+  margin-top: 2.65rem;
+  margin-bottom: 1.05rem;
+  scroll-margin-top: 6rem;
+}
+
+.prose-editorial h4 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--text-primary);
+  margin-top: 2rem;
+  margin-bottom: 0.8rem;
+  scroll-margin-top: 6rem;
+}
+
+.prose-editorial a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.prose-editorial a:hover {
+  color: var(--accent-hover);
+  text-decoration-color: var(--accent-hover);
+}
+
+.prose-editorial strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.prose-editorial em {
+  color: var(--text-secondary);
+}
+
+.prose-editorial ul,
+.prose-editorial ol {
+  margin-top: 0.65rem;
+  margin-bottom: 1.65rem;
+  padding-left: 1.65rem;
+}
+
+.prose-editorial ul {
+  list-style-type: disc;
+}
+
+.prose-editorial ol {
+  list-style-type: decimal;
+}
+
+.prose-editorial li {
+  margin-bottom: 0.72rem;
+  padding-left: 0.28rem;
+}
+
+.prose-editorial li::marker {
+  color: var(--text-muted);
+}
+
+.prose-editorial li > p {
+  margin-bottom: 0.75rem;
+}
+
+.prose-editorial li > ul,
+.prose-editorial li > ol {
+  margin-top: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Editorial Callout / Blockquote */
+.prose-editorial blockquote {
+  margin: 2rem 0;
+  padding: 1.2rem 1.5rem;
+  background-color: var(--bg-surface);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 0.75rem 0.75rem 0;
+  color: var(--text-secondary);
+  font-size: 0.965rem;
+  line-height: 1.9;
+}
+
+.prose-editorial blockquote > *:last-child {
+  margin-bottom: 0;
+}
+
+.prose-editorial blockquote strong {
+  color: var(--text-primary);
+}
+
+/* Horizontal Divider */
+.prose-editorial hr {
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  margin: 3.2rem 0;
+}
+
+/* Inline Code */
+.prose-editorial :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  letter-spacing: 0;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  padding: 0.16em 0.48em;
+  margin: 0 0.12em;
+  border-radius: 0.375rem;
+  font-weight: 450;
+}
+
+/* Code Blocks (Shiki Dual Theme + Wrapper Header) */
+.code-block-wrapper {
+  margin: 2.1rem 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background-color: var(--bg-code);
+}
+
+.code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.9rem;
+  background-color: var(--bg-code-header);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.code-block-lang {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  user-select: none;
+}
+
+.code-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.code-copy-btn:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.code-copy-btn[data-copied="true"] {
+  color: var(--accent);
+}
+
+.prose-editorial pre.astro-code {
+  margin: 0;
+  padding: 1.25rem 1.45rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.78;
+  letter-spacing: 0;
+  background-color: var(--bg-code) !important;
+  border-radius: 0.75rem;
+}
+
+.code-block-wrapper pre.astro-code {
+  border-radius: 0;
+  border: none;
+}
+
+.prose-editorial pre.astro-code,
+.prose-editorial pre.astro-code span {
+  color: var(--shiki-light);
+  background-color: transparent !important;
+}
+
+html.dark .prose-editorial pre.astro-code,
+html.dark .prose-editorial pre.astro-code span {
+  color: var(--shiki-dark);
+  background-color: transparent !important;
+}
+
+/* Tables */
+.prose-editorial .table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin: 2.2rem 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
+}
+
+.prose-editorial table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  line-height: 1.75;
+  letter-spacing: 0.015em;
+  margin: 0;
+}
+
+.prose-editorial thead {
+  background-color: var(--bg-surface);
+}
+
+.prose-editorial th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 0.9rem 1.15rem;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.prose-editorial td {
+  padding: 0.88rem 1.15rem;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+
+.prose-editorial tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Images with Gentle Frame & Zoom Affordance */
+.prose-editorial img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 2.35rem auto;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.04);
+  cursor: zoom-in;
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+html.dark .prose-editorial img {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
+}
+
+.prose-editorial img:hover {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.09);
+}
+
+/* Lightbox Modal */
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background-color: var(--bg-overlay);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.lightbox-backdrop[data-open="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lightbox-backdrop img {
+  max-width: min(94vw, 1280px);
+  max-height: 84vh;
+  object-fit: contain;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  cursor: zoom-out;
+  transform: scale(0.97);
+  transition: transform 200ms ease;
+}
+
+.lightbox-backdrop[data-open="true"] img {
+  transform: scale(1);
+}
+
+.lightbox-caption {
+  margin-top: 0.85rem;
+  color: #ece9e0;
+  font-size: 0.875rem;
+  text-align: center;
+  max-width: 44rem;
+}
+
+/* Subtle custom scrollbars for code & TOC */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}

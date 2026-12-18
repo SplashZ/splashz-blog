@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostItem from '../components/PostItem.astro';
+import { SITE_CONFIG } from '../config/site';
+import { getPublishedPosts } from '../utils/posts';
+import { withBase } from '../utils/url';
+
+const posts = await getPublishedPosts();
+const recentPosts = posts.slice(0, 10);
+---
+
+<BaseLayout>
+  <div class="mx-auto max-w-[740px]">
+    <!-- Editorial Hero Intro -->
+    <section class="pb-14 pt-6 sm:pb-16 sm:pt-8">
+      <h1 class="font-editorial text-[2.35rem] font-semibold leading-tight tracking-tight text-[var(--text-primary)] sm:text-[2.75rem]">
+        {SITE_CONFIG.brand}
+      </h1>
+      <p class="mt-4 max-w-xl text-[1.03rem] leading-[1.9] tracking-[0.02em] text-[var(--text-secondary)]">
+        {SITE_CONFIG.subtitle}
+      </p>
+      <div class="mt-6 flex flex-wrap items-center gap-6 text-[0.88rem] text-[var(--text-muted)]">
+        <a
+          href={SITE_CONFIG.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--accent)]"
+        >
+          <span>GitHub</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a
+          href={withBase('/about/')}
+          class="transition-colors hover:text-[var(--accent)]"
+        >
+          关于我
+        </a>
+      </div>
+    </section>
+
+    <!-- Latest Articles Editorial List -->
+    <section aria-labelledby="latest-posts-heading" class="border-t border-[var(--border-subtle)] pt-10">
+      <div class="mb-6 flex items-baseline justify-between">
+        <h2
+          id="latest-posts-heading"
+          class="text-[0.8rem] font-medium tracking-[0.08em] text-[var(--text-muted)] uppercase"
+        >
+          最新文章
+        </h2>
+        {
+          posts.length > 0 && (
+            <a
+              href={withBase('/posts/')}
+              class="text-[0.84rem] text-[var(--text-muted)] transition-colors hover:text-[var(--accent)]"
+            >
+              全部 {posts.length} 篇 →
+            </a>
+          )
+        }
+      </div>
+
+      {
+        recentPosts.length > 0 ? (
+          <div class="divide-y divide-[var(--border-subtle)]">
+            {recentPosts.map((post) => (
+              <PostItem post={post} />
+            ))}
+          </div>
+        ) : (
+          <p class="py-12 text-[0.95rem] text-[var(--text-muted)]">暂无已发布文章。</p>
+        )
+      }
+    </section>
+  </div>
+</BaseLayout>

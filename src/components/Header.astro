@@ -1,0 +1,141 @@
+---
+import { SITE_CONFIG } from '../config/site';
+import { isActivePath, withBase } from '../utils/url';
+import ThemeToggle from './ThemeToggle.astro';
+
+const currentPath = Astro.url.pathname;
+---
+
+<header
+  class="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--bg-page)_88%,transparent)] backdrop-blur-md"
+>
+  <div class="mx-auto flex h-[72px] max-w-[1120px] items-center justify-between px-6 sm:px-10">
+    <a
+      href={withBase('/')}
+      class="font-editorial text-[1.35rem] font-semibold tracking-tight text-[var(--text-primary)] transition-colors hover:text-[var(--accent)]"
+    >
+      {SITE_CONFIG.brand}
+    </a>
+
+    <!-- Desktop Navigation -->
+    <nav aria-label="主导航" class="hidden items-center gap-9 sm:flex">
+      {
+        SITE_CONFIG.nav.map((item) => {
+          const active = isActivePath(currentPath, item.href);
+          return (
+            <a
+              href={withBase(item.href)}
+              class:list={[
+                'text-[0.92rem] transition-colors',
+                active
+                  ? 'font-medium text-[var(--accent)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+              ]}
+            >
+              {item.label}
+            </a>
+          );
+        })
+      }
+    </nav>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        data-search-open
+        aria-label="站内搜索"
+        title="搜索文章 (Ctrl + K)"
+        class="inline-flex h-8 items-center gap-2 rounded-lg border border-transparent px-2.5 text-[0.82rem] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
+      >
+        <svg
+          class="h-4 w-4"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <span class="hidden text-xs text-[var(--text-muted)] md:inline">搜索</span>
+        <kbd
+          class="hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-code text-[0.68rem] text-[var(--text-muted)] md:inline"
+        >
+          ⌘K
+        </kbd>
+      </button>
+
+      <ThemeToggle />
+
+      <!-- Mobile menu button -->
+      <button
+        type="button"
+        data-mobile-menu-toggle
+        aria-label="展开导航菜单"
+        aria-expanded="false"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] sm:hidden cursor-pointer"
+      >
+        <svg
+          class="h-[18px] w-[18px]"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="4" x2="20" y1="7" y2="7"></line>
+          <line x1="4" x2="20" y1="12" y2="12"></line>
+          <line x1="4" x2="20" y1="17" y2="17"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <nav
+    data-mobile-menu
+    aria-label="移动端导航"
+    class="hidden border-t border-[var(--border-subtle)] bg-[var(--bg-page)] px-5 py-3 sm:hidden"
+  >
+    <div class="flex flex-col gap-1">
+      {
+        SITE_CONFIG.nav.map((item) => {
+          const active = isActivePath(currentPath, item.href);
+          return (
+            <a
+              href={withBase(item.href)}
+              class:list={[
+                'rounded-lg px-3 py-2 text-[0.95rem] transition-colors',
+                active
+                  ? 'bg-[var(--accent-soft)] font-medium text-[var(--accent)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]',
+              ]}
+            >
+              {item.label}
+            </a>
+          );
+        })
+      }
+    </div>
+  </nav>
+</header>
+
+<script is:inline>
+  (() => {
+    const toggle = document.querySelector('[data-mobile-menu-toggle]');
+    const menu = document.querySelector('[data-mobile-menu]');
+    if (!toggle || !menu) return;
+    toggle.addEventListener('click', () => {
+      const isHidden = menu.classList.toggle('hidden');
+      toggle.setAttribute('aria-expanded', String(!isHidden));
+    });
+  })();
+</script>

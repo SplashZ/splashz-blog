@@ -1,0 +1,68 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+  variant?: 'desktop' | 'mobile';
+}
+
+const { headings, variant = 'desktop' } = Astro.props;
+const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+---
+
+{
+  tocItems.length > 0 && variant === 'mobile' && (
+    <details class="mb-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 lg:hidden">
+      <summary class="flex cursor-pointer list-none items-center justify-between text-[0.88rem] font-medium text-[var(--text-primary)]">
+        <span>文章目录</span>
+        <span class="text-xs text-[var(--text-muted)]">{tocItems.length} 节</span>
+      </summary>
+      <ul class="mt-3 space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-[0.85rem]">
+        {tocItems.map((heading) => (
+          <li class:list={[heading.depth === 3 && 'pl-3.5']}>
+            <a
+              href={`#${heading.slug}`}
+              class="block py-0.5 leading-snug text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]"
+            >
+              {heading.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+{
+  tocItems.length > 0 && variant === 'desktop' && (
+    <aside
+      aria-label="文章目录"
+      class="hidden lg:block"
+    >
+      <div class="sticky top-24 max-h-[calc(100vh-7.5rem)] overflow-y-auto pr-2">
+        <p class="mb-3 text-[0.76rem] font-medium tracking-[0.08em] text-[var(--text-muted)] uppercase">
+          目录
+        </p>
+        <ul
+          data-toc-list
+          class="space-y-1.5 border-l border-[var(--border-subtle)] text-[0.84rem]"
+        >
+          {tocItems.map((heading) => (
+            <li>
+              <a
+                href={`#${heading.slug}`}
+                data-toc-link={heading.slug}
+                class:list={[
+                  'block -ml-[1px] border-l-2 border-transparent py-1.5 leading-[1.55] tracking-[0.01em] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]',
+                  heading.depth === 2 ? 'pl-4' : 'pl-6.5 text-[0.8rem]',
+                ]}
+              >
+                {heading.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  )
+}

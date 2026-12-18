@@ -1,0 +1,79 @@
+---
+import {
+  formatDate,
+  getPostExcerpt,
+  getPostSlug,
+  getReadingStats,
+  type BlogPost,
+} from '../utils/posts';
+import { withBase } from '../utils/url';
+
+interface Props {
+  post: BlogPost;
+  compact?: boolean;
+}
+
+const { post, compact = false } = Astro.props;
+const slug = getPostSlug(post);
+const href = withBase(`/posts/${slug}/`);
+const excerpt = getPostExcerpt(post, 155);
+const stats = getReadingStats(post.body);
+const primaryCategory = post.data.categories[0];
+---
+
+<article class="group py-9 first:pt-4">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.83rem] text-[var(--text-muted)]">
+    <time datetime={post.data.date.toISOString()} class="font-code tracking-tight">
+      {formatDate(post.data.date)}
+    </time>
+    {
+      primaryCategory && (
+        <>
+          <span aria-hidden="true">·</span>
+          <a
+            href={withBase(`/taxonomy/?category=${encodeURIComponent(primaryCategory)}`)}
+            class="transition-colors hover:text-[var(--accent)]"
+          >
+            {primaryCategory}
+          </a>
+        </>
+      )
+    }
+    <span aria-hidden="true">·</span>
+    <span>约 {stats.minutes} 分钟阅读</span>
+  </div>
+
+  <h2
+    class:list={[
+      'font-editorial mt-3.5 font-semibold leading-[1.5] tracking-[0.015em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)]',
+      compact ? 'text-[1.22rem]' : 'text-[1.35rem] sm:text-[1.46rem]',
+    ]}
+  >
+    <a href={href} class="block">
+      {post.data.title}
+    </a>
+  </h2>
+
+  {
+    !compact && excerpt && (
+      <p class="mt-3.5 line-clamp-2 text-[0.95rem] leading-[1.88] tracking-[0.015em] text-[var(--text-secondary)]">
+        {excerpt}
+      </p>
+    )
+  }
+
+  {
+    !compact && post.data.tags.length > 0 && (
+      <div class="mt-4 flex flex-wrap gap-2.5">
+        {post.data.tags.slice(0, 5).map((tag) => (
+          <a
+            href={withBase(`/taxonomy/?tag=${encodeURIComponent(tag)}`)}
+            class="rounded-md bg-[var(--bg-surface)] px-2.5 py-0.5 text-[0.78rem] text-[var(--text-secondary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+          >
+            #{tag}
+          </a>
+        ))}
+      </div>
+    )
+  }
+</article>

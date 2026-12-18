@@ -1,0 +1,248 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  collectTaxonomies,
+  formatDate,
+  getPostExcerpt,
+  getPostSlug,
+  getPublishedPosts,
+} from '../../utils/posts';
+import { withBase } from '../../utils/url';
+
+const posts = await getPublishedPosts();
+const { categories, tags } = collectTaxonomies(posts);
+
+const serializedPosts = posts.map((post) => ({
+  title: post.data.title,
+  url: withBase(`/posts/${getPostSlug(post)}/`),
+  date: formatDate(post.data.date),
+  categories: post.data.categories,
+  tags: post.data.tags,
+  excerpt: getPostExcerpt(post, 120),
+}));
+---
+
+<BaseLayout title="分类与标签" description="按分类和标签浏览 SplashZ 的全部博文。">
+  <div class="mx-auto max-w-[740px]">
+    <header class="border-b border-[var(--border-subtle)] pb-8">
+      <h1 class="font-editorial text-[2.1rem] font-semibold tracking-tight text-[var(--text-primary)]">
+        分类与标签
+      </h1>
+      <p class="mt-2.5 text-[0.95rem] text-[var(--text-secondary)]">
+        点击任意分类或标签，快速筛选对应的文章。
+      </p>
+    </header>
+
+    <!-- Categories -->
+    <section class="mt-9">
+      <h2 class="mb-3.5 text-[0.8rem] font-medium tracking-[0.08em] text-[var(--text-muted)] uppercase">
+        分类（{categories.length}）
+      </h2>
+      <div class="flex flex-wrap gap-2.5">
+        {
+          categories.map(([name, list]) => (
+            <button
+              type="button"
+              data-filter-type="category"
+              data-filter-value={name}
+              class="taxonomy-chip inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-[0.86rem] text-[var(--text-primary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+            >
+              <span>{name}</span>
+              <span class="font-code text-[0.75rem] text-[var(--text-muted)]">{list.length}</span>
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Tags -->
+    <section class="mt-9">
+      <h2 class="mb-3.5 text-[0.8rem] font-medium tracking-[0.08em] text-[var(--text-muted)] uppercase">
+        标签（{tags.length}）
+      </h2>
+      <div class="flex flex-wrap gap-2">
+        {
+          tags.map(([name, list]) => (
+            <button
+              type="button"
+              data-filter-type="tag"
+              data-filter-value={name}
+              class="taxonomy-chip inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 py-1 text-[0.82rem] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+            >
+              <span>#{name}</span>
+              <span class="font-code text-[0.72rem] text-[var(--text-muted)]">{list.length}</span>
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Filtered Results -->
+    <section class="mt-11 border-t border-[var(--border-subtle)] pt-8">
+      <div class="mb-4 flex items-center justify-between gap-4">
+        <p id="filter-status" class="text-[0.88rem] text-[var(--text-secondary)]">
+          全部文章（{posts.length} 篇）
+        </p>
+        <button
+          id="filter-reset"
+          type="button"
+          class="hidden text-[0.82rem] text-[var(--accent)] hover:underline cursor-pointer"
+        >
+          清除筛选
+        </button>
+      </div>
+
+      <div id="taxonomy-post-list" class="divide-y divide-[var(--border-subtle)]">
+        {
+          serializedPosts.map((item) => (
+            <article class="py-7">
+              <div class="flex items-center gap-2.5 text-[0.82rem] text-[var(--text-muted)]">
+                <span class="font-code">{item.date}</span>
+                {item.categories[0] && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{item.categories[0]}</span>
+                  </>
+                )}
+              </div>
+              <h3 class="font-editorial mt-2.5 text-[1.25rem] font-semibold leading-[1.5] tracking-[0.015em] text-[var(--text-primary)]">
+                <a href={item.url} class="transition-colors hover:text-[var(--accent)]">
+                  {item.title}
+                </a>
+              </h3>
+              {item.excerpt && (
+                <p class="mt-2.5 line-clamp-2 text-[0.92rem] leading-[1.85] tracking-[0.015em] text-[var(--text-secondary)]">
+                  {item.excerpt}
+                </p>
+              )}
+            </article>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+
+  <script is:inline define:vars={{ serializedPosts }}>
+    (() => {
+      const chips = Array.from(document.querySelectorAll('.taxonomy-chip'));
+      const listEl = document.getElementById('taxonomy-post-list');
+      const statusEl = document.getElementById('filter-status');
+      const resetBtn = document.getElementById('filter-reset');
+      if (!listEl || !statusEl || !resetBtn) return;
+
+      const escapeHtml = (str) =>
+        String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+      let activeType = null;
+      let activeValue = null;
+
+      const render = () => {
+        const filtered = serializedPosts.filter((post) => {
+          if (!activeType || !activeValue) return true;
+          if (activeType === 'category') return post.categories.includes(activeValue);
+          if (activeType === 'tag') return post.tags.includes(activeValue);
+          return true;
+        });
+
+        chips.forEach((chip) => {
+          const matched =
+            chip.dataset.filterType === activeType && chip.dataset.filterValue === activeValue;
+          chip.style.borderColor = matched ? 'var(--accent)' : '';
+          chip.style.backgroundColor = matched ? 'var(--accent-soft)' : '';
+          chip.style.color = matched ? 'var(--accent)' : '';
+        });
+
+        if (activeType && activeValue) {
+          const label = activeType === 'category' ? `分类「${activeValue}」` : `标签 #${activeValue}`;
+          statusEl.textContent = `${label} · 共 ${filtered.length} 篇`;
+          resetBtn.classList.remove('hidden');
+        } else {
+          statusEl.textContent = `全部文章（${filtered.length} 篇）`;
+          resetBtn.classList.add('hidden');
+        }
+
+        if (!filtered.length) {
+          listEl.innerHTML =
+            '<p class="py-10 text-[0.92rem] text-[var(--text-muted)]">该条件下暂无文章。</p>';
+          return;
+        }
+
+        listEl.innerHTML = filtered
+          .map(
+            (item) => `
+            <article class="py-5">
+              <div class="flex items-center gap-2.5 text-[0.8rem] text-[var(--text-muted)]">
+                <span class="font-code">${escapeHtml(item.date)}</span>
+                ${
+                  item.categories[0]
+                    ? `<span aria-hidden="true">·</span><span>${escapeHtml(item.categories[0])}</span>`
+                    : ''
+                }
+              </div>
+              <h3 class="font-editorial mt-1.5 text-[1.22rem] font-semibold leading-snug text-[var(--text-primary)]">
+                <a href="${escapeHtml(item.url)}" class="transition-colors hover:text-[var(--accent)]">
+                  ${escapeHtml(item.title)}
+                </a>
+              </h3>
+              ${
+                item.excerpt
+                  ? `<p class="mt-1.5 line-clamp-2 text-[0.9rem] leading-relaxed text-[var(--text-secondary)]">${escapeHtml(item.excerpt)}</p>`
+                  : ''
+              }
+            </article>
+          `
+          )
+          .join('');
+      };
+
+      const syncUrl = () => {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('category');
+        url.searchParams.delete('tag');
+        if (activeType && activeValue) {
+          url.searchParams.set(activeType, activeValue);
+        }
+        window.history.replaceState({}, '', url);
+      };
+
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const type = chip.dataset.filterType;
+          const value = chip.dataset.filterValue;
+          if (activeType === type && activeValue === value) {
+            activeType = null;
+            activeValue = null;
+          } else {
+            activeType = type;
+            activeValue = value;
+          }
+          syncUrl();
+          render();
+        });
+      });
+
+      resetBtn.addEventListener('click', () => {
+        activeType = null;
+        activeValue = null;
+        syncUrl();
+        render();
+      });
+
+      // Read initial query params
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('category')) {
+        activeType = 'category';
+        activeValue = params.get('category');
+        render();
+      } else if (params.get('tag')) {
+        activeType = 'tag';
+        activeValue = params.get('tag');
+        render();
+      }
+    })();
+  </script>
+</BaseLayout>
