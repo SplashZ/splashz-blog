@@ -25,7 +25,10 @@ const hasUpdated =
   formatDateCN(post.data.updated) !== formatDateCN(post.data.date);
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description}>
+<BaseLayout title={post.data.title} description={post.data.description} ogType="article">
+  <!-- Subtle 2px Reading Progress Bar -->
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
+
   <div
     class:list={[
       'mx-auto',
@@ -155,19 +158,43 @@ const hasUpdated =
     {showToc && <TableOfContents headings={headings} variant="desktop" />}
   </div>
 
+  <!-- Back to Top Floating Button -->
+  <button
+    id="back-to-top"
+    type="button"
+    aria-label="返回顶部"
+    title="返回顶部"
+    data-visible="false"
+    class="back-to-top-btn"
+  >
+    <svg
+      class="h-4 w-4"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m18 15-6-6-6 6" />
+    </svg>
+  </button>
+
   <!-- Image Lightbox Modal -->
   <div id="image-lightbox" class="lightbox-backdrop" data-open="false" aria-hidden="true">
     <img id="lightbox-img" src="" alt="" />
     <p id="lightbox-caption" class="lightbox-caption"></p>
   </div>
 
-  <!-- Reading Enhancements: Code Copy + Table Wrapper + Lightbox + TOC Scroll Spy -->
+  <!-- Reading Enhancements: Code Copy + Table Wrapper + Heading Anchors + Lightbox + TOC Scroll Spy + Progress -->
   <script is:inline>
     (() => {
       const article = document.querySelector('[data-article-body]');
       if (!article) return;
 
-      // 1. Wrap code blocks with language badge & one-click copy button
+      // 1. Wrap code blocks with language badge & debounced one-click copy button
       article.querySelectorAll('pre.astro-code').forEach((pre) => {
         if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
 
@@ -187,13 +214,15 @@ const hasUpdated =
         copyBtn.className = 'code-copy-btn';
         copyBtn.innerHTML = '<span>复制</span>';
 
+        let resetTimer = null;
         copyBtn.addEventListener('click', async () => {
           const codeText = pre.querySelector('code')?.innerText ?? pre.innerText;
+          if (resetTimer) clearTimeout(resetTimer);
           try {
             await navigator.clipboard.writeText(codeText);
             copyBtn.dataset.copied = 'true';
             copyBtn.innerHTML = '<span>已复制</span>';
-            setTimeout(() => {
+            resetTimer = setTimeout(() => {
               copyBtn.dataset.copied = 'false';
               copyBtn.innerHTML = '<span>复制</span>';
             }, 1800);
@@ -219,7 +248,40 @@ const hasUpdated =
         wrap.appendChild(table);
       });
 
-      // 3. Click-to-zoom Image Lightbox
+      // 3. Inject subtle # anchor link copy button on h2/h3 headings
+      article.querySelectorAll('h2[id], h3[id]').forEach((heading) => {
+        if (heading.querySelector('.heading-anchor')) return;
+        const anchor = document.createElement('a');
+        anchor.href = `#${heading.id}`;
+        anchor.className = 'heading-anchor';
+        anchor.setAttribute('aria-label', '复制本节链接');
+        anchor.title = '复制本节直达链接';
+        anchor.textContent = '#';
+
+        let anchorTimer = null;
+        anchor.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const url = `${window.location.origin}${window.location.pathname}#${heading.id}`;
+          window.history.replaceState(null, '', `#${heading.id}`);
+          heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (anchorTimer) clearTimeout(anchorTimer);
+          try {
+            await navigator.clipboard.writeText(url);
+            anchor.dataset.copied = 'true';
+            anchor.textContent = '✓';
+            anchorTimer = setTimeout(() => {
+              anchor.dataset.copied = 'false';
+              anchor.textContent = '#';
+            }, 1400);
+          } catch {
+            // Fallback: URL hash already updated
+          }
+        });
+
+        heading.appendChild(anchor);
+      });
+
+      // 4. Click-to-zoom Image Lightbox
       const lightbox = document.getElementById('image-lightbox');
       const lightboxImg = document.getElementById('lightbox-img');
       const lightboxCaption = document.getElementById('lightbox-caption');
@@ -252,37 +314,95 @@ const hasUpdated =
         });
       }
 
-      // 4. Desktop TOC Scroll-Spy Highlighting
-      const tocLinks = Array.from(document.querySelectorAll('[data-toc-link]'));
-      if (tocLinks.length > 0) {
-        const headingEls = tocLinks
-          .map((link) => document.getElementById(link.getAttribute('data-toc-link') || ''))
-          .filter(Boolean);
-
-        const setActive = (slug) => {
-          tocLinks.forEach((link) => {
-            const isActive = link.getAttribute('data-toc-link') === slug;
-            link.style.color = isActive ? 'var(--accent)' : '';
-            link.style.borderLeftColor = isActive ? 'var(--accent)' : 'transparent';
-            link.style.fontWeight = isActive ? '500' : '';
+      // 5. Auto-collapse mobile TOC after jumping to a section
+      const mobileToc = document.querySelector('[data-mobile-toc]');
+      if (mobileToc) {
+        mobileToc.querySelectorAll('[data-mobile-toc-link]').forEach((link) => {
+          link.addEventListener('click', () => {
+            mobileToc.removeAttribute('open');
           });
-        };
-
-        const observer = new IntersectionObserver(
-          (entries) => {
-            const visible = entries
-              .filter((entry) => entry.isIntersecting)
-              .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-            if (visible.length > 0) {
-              setActive(visible[0].target.id);
-            }
-          },
-          { rootMargin: '-88px 0px -70% 0px', threshold: 0 }
-        );
-
-        headingEls.forEach((el) => observer.observe(el));
-        if (headingEls[0]) setActive(headingEls[0].id);
+        });
       }
+
+      // 6. Accurate Scroll-Position TOC Spy + Reading Progress + Back to Top
+      const tocLinks = Array.from(document.querySelectorAll('[data-toc-link]'));
+      const tocContainer = document.querySelector('[data-toc-container]');
+      const headingEls = tocLinks
+        .map((link) => document.getElementById(link.getAttribute('data-toc-link') || ''))
+        .filter(Boolean);
+
+      const progressEl = document.getElementById('reading-progress');
+      const backToTopBtn = document.getElementById('back-to-top');
+
+      if (backToTopBtn) {
+        backToTopBtn.addEventListener('click', () => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      let currentActiveSlug = '';
+      const setActiveToc = (slug) => {
+        if (!slug || slug === currentActiveSlug) return;
+        currentActiveSlug = slug;
+        tocLinks.forEach((link) => {
+          const isActive = link.getAttribute('data-toc-link') === slug;
+          link.style.color = isActive ? 'var(--accent)' : '';
+          link.style.borderLeftColor = isActive ? 'var(--accent)' : 'transparent';
+          link.style.fontWeight = isActive ? '500' : '';
+          if (isActive && tocContainer) {
+            const linkRect = link.getBoundingClientRect();
+            const containerRect = tocContainer.getBoundingClientRect();
+            if (linkRect.top < containerRect.top + 24 || linkRect.bottom > containerRect.bottom - 24) {
+              link.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+          }
+        });
+      };
+
+      let ticking = false;
+      const onScroll = () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          const scrollY = window.scrollY;
+          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+
+          // Reading progress bar
+          if (progressEl) {
+            const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollY / docHeight) * 100)) : 0;
+            progressEl.style.width = `${pct.toFixed(2)}%`;
+          }
+
+          // Back to top button visibility
+          if (backToTopBtn) {
+            backToTopBtn.dataset.visible = String(scrollY > 420);
+          }
+
+          // Accurate active TOC heading
+          if (headingEls.length > 0) {
+            const atBottom = docHeight > 0 && scrollY >= docHeight - 24;
+            if (atBottom) {
+              setActiveToc(headingEls[headingEls.length - 1].id);
+            } else {
+              let activeId = headingEls[0].id;
+              for (const el of headingEls) {
+                if (el.getBoundingClientRect().top <= 128) {
+                  activeId = el.id;
+                } else {
+                  break;
+                }
+              }
+              setActiveToc(activeId);
+            }
+          }
+
+          ticking = false;
+        });
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll, { passive: true });
+      onScroll();
     })();
   </script>
 </BaseLayout>

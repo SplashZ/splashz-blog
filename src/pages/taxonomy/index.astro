@@ -174,8 +174,8 @@ const serializedPosts = posts.map((post) => ({
         listEl.innerHTML = filtered
           .map(
             (item) => `
-            <article class="py-5">
-              <div class="flex items-center gap-2.5 text-[0.8rem] text-[var(--text-muted)]">
+            <article class="py-7">
+              <div class="flex items-center gap-2.5 text-[0.82rem] text-[var(--text-muted)]">
                 <span class="font-code">${escapeHtml(item.date)}</span>
                 ${
                   item.categories[0]
@@ -183,14 +183,14 @@ const serializedPosts = posts.map((post) => ({
                     : ''
                 }
               </div>
-              <h3 class="font-editorial mt-1.5 text-[1.22rem] font-semibold leading-snug text-[var(--text-primary)]">
+              <h3 class="font-editorial mt-2.5 text-[1.25rem] font-semibold leading-[1.5] tracking-[0.015em] text-[var(--text-primary)]">
                 <a href="${escapeHtml(item.url)}" class="transition-colors hover:text-[var(--accent)]">
                   ${escapeHtml(item.title)}
                 </a>
               </h3>
               ${
                 item.excerpt
-                  ? `<p class="mt-1.5 line-clamp-2 text-[0.9rem] leading-relaxed text-[var(--text-secondary)]">${escapeHtml(item.excerpt)}</p>`
+                  ? `<p class="mt-2.5 line-clamp-2 text-[0.92rem] leading-[1.85] tracking-[0.015em] text-[var(--text-secondary)]">${escapeHtml(item.excerpt)}</p>`
                   : ''
               }
             </article>

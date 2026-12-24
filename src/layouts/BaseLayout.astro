@@ -9,10 +9,12 @@ import SearchModal from '../components/SearchModal.astro';
 interface Props {
   title?: string;
   description?: string;
+  ogType?: 'website' | 'article';
 }
 
-const { title, description = SITE_CONFIG.description } = Astro.props;
+const { title, description = SITE_CONFIG.description, ogType = 'website' } = Astro.props;
 const pageTitle = title ? `${title} · ${SITE_CONFIG.title}` : SITE_CONFIG.title;
+const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : Astro.url.toString();
 ---
 
 <!doctype html>
@@ -22,6 +24,16 @@ const pageTitle = title ? `${title} · ${SITE_CONFIG.title}` : SITE_CONFIG.title
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:site_name" content={SITE_CONFIG.title} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <title>{pageTitle}</title>
 

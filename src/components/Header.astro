@@ -64,9 +64,10 @@ const currentPath = Astro.url.pathname;
         </svg>
         <span class="hidden text-xs text-[var(--text-muted)] md:inline">搜索</span>
         <kbd
+          data-search-kbd
           class="hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-code text-[0.68rem] text-[var(--text-muted)] md:inline"
         >
-          ⌘K
+          Ctrl K
         </kbd>
       </button>
 
@@ -132,10 +133,16 @@ const currentPath = Astro.url.pathname;
   (() => {
     const toggle = document.querySelector('[data-mobile-menu-toggle]');
     const menu = document.querySelector('[data-mobile-menu]');
-    if (!toggle || !menu) return;
-    toggle.addEventListener('click', () => {
-      const isHidden = menu.classList.toggle('hidden');
-      toggle.setAttribute('aria-expanded', String(!isHidden));
-    });
+    if (toggle && menu) {
+      toggle.addEventListener('click', () => {
+        const isHidden = menu.classList.toggle('hidden');
+        toggle.setAttribute('aria-expanded', String(!isHidden));
+      });
+    }
+
+    const kbd = document.querySelector('[data-search-kbd]');
+    if (kbd && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      kbd.textContent = '⌘K';
+    }
   })();
 </script>
